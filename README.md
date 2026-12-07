@@ -3,6 +3,7 @@
 **Windows 11 host (Lenovo Legion), KDE Plasma desktop**  
 *Written November 1, 2026*
 
+*More projects:* [Docker Compose: Uptime Kuma](uptime-kuma/)
 
 ## Part 1: Download the ISO
 
