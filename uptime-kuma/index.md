@@ -41,6 +41,7 @@ A fellow student should be able to follow this document from top to bottom to re
 Log in to the Proxmox web interface and expand your pool in the left-hand tree. Your VM is the one with the green "running" icon (the other entries are templates). Select it and click **Console** to open a terminal in the browser. Log in with the VM's own username and password, which may differ from your Proxmox login.
 
 ![Proxmox web interface showing the running VM](images/00-proxmox-vm.png)
+
 *The VM appears in the left tree. It is the only running machine in the pool.*
 
 ### 3.2 Check the OS version
@@ -50,6 +51,7 @@ cat /etc/os-release
 ```
 
 ![OS release output](images/01-os-release.png)
+
 *The VM runs Ubuntu 24.04.5 LTS. The last command shows that Docker is not installed yet.*
 
 ## 4. Install Docker Engine
@@ -86,6 +88,7 @@ cat /etc/apt/sources.list.d/docker.sources
 ```
 
 ![Docker apt sources file](images/02-docker-sources.png)
+
 *The finished sources file: `Suites: noble`, `Architectures: amd64`, and the key path ends in `docker.asc`.*
 
 ### 4.2 Install the packages
@@ -104,6 +107,7 @@ sudo docker run hello-world
 A message starting with "Hello from Docker!" confirms that Docker works.
 
 ![hello-world output](images/03-hello-world.png)
+
 *Docker pulled and ran the test image, confirming that Docker Engine works.*
 
 ### 4.4 Run Docker without `sudo` (optional but convenient)
@@ -116,6 +120,7 @@ docker compose version
 ```
 
 ![Docker and Compose versions](images/04-versions.png)
+
 *Docker 29.10.1 and Compose v5.8.1 work without `sudo`. The last command shows the VM's IP address, `10.30.51.69`; ignore `172.17.0.1`, which is Docker's internal network.*
 
 ### 4.5 Why I installed it this way
@@ -192,6 +197,7 @@ EOF
 The quotes around `'EOF'` stop the shell from replacing `${KUMA_PORT}` while writing the file. YAML needs spaces for indentation, never tabs. Check it with `cat docker-compose.yml`.
 
 ![Project files](images/05-project-files.png)
+
 *The project directory with `.env` and `docker-compose.yml`.*
 
 ### 5.4 What each part does
@@ -218,6 +224,7 @@ docker compose up -d
 The first run downloads the image, so it takes a short while. Compose then creates the network, the volume and the container.
 
 ![docker compose up output](images/06-compose-up.png)
+
 *The image was pulled, then the network, volume and container were created and started. The last line lists the volume.*
 
 ## 7. Verify the deployment
@@ -233,6 +240,7 @@ docker compose logs
 The log shows Uptime Kuma 2.5.13 starting. The line `db-config.json is not found or invalid` is normal on a first start, because the database has not been chosen yet. The log ends with `Waiting for user action...`.
 
 ![docker compose logs and ps](images/07-logs-ps.png)
+
 *Startup logs for Uptime Kuma 2.5.13 and, below them, `docker compose ps` showing `Up ... (healthy)` with `0.0.0.0:3002->3001/tcp`.*
 
 **2. Container status and port mapping:**
@@ -261,6 +269,7 @@ Compose prefixes the volume name with the project name, so it appears as `new-up
 4. The empty dashboard appears, with every Quick Stats counter at 0.
 
 ![Empty dashboard](images/09-dashboard-empty.png)
+
 *The dashboard served from the VM at `http://10.30.51.69:3002`. Every counter is 0 because no monitors exist yet. The browser marks it "Not Secure" because it uses HTTP.*
 
 ### 8.1 Add a monitor
@@ -270,6 +279,7 @@ Compose prefixes the volume name with the project name, so it appears as `new-up
 3. After a few seconds the monitor is **Up** with the message `200 - OK`, and the Up counter shows 1.
 
 ![Monitor is up](images/10-monitor-up.png)
+
 *The Google monitor is Up with `200 - OK`, and the Up counter shows 1. This shows that Uptime Kuma is working and reaching the internet.*
 
 ### 8.2 Persistence test
@@ -281,12 +291,14 @@ docker compose down
 docker compose up -d
 ```
 
-`docker compose down` removes the container and network but **keeps the named volume**. After reloading the dashboard, the admin login and the Google monitor were still there. Do **not** add `-v` to `down`, because that deletes the volume and all data.
+`docker compose down` removes the container and network but **keeps the named volume**. After reloading the dashboard, the admin login and the Google monitor were still there, along with the monitor's event history from before the restart. Do **not** add `-v` to `down`, because that deletes the volume and all data.
 
 ![Containers removed and re-created](images/11-down-up.png)
+
 *`docker compose down` removed only the container and the network. No volume was removed, so the data is kept.*
 ![Monitor still present after restart](images/12-after-restart.png)
-*After the restart, the dashboard still shows the Google monitor.*
+
+*After the restart, the dashboard at `http://10.30.51.69:3002` still shows the Google monitor at 100% uptime. The original `Up` event from 2026-12-08 01:25:09, recorded before the restart, is still listed, which proves the data survived in the Docker volume.*
 
 ## 9. Issues I ran into and how I fixed them
 
@@ -304,15 +316,19 @@ docker compose up -d
 ### Screenshots of the problems
 
 ![Outdated version warning](images/issue-1-outdated-latest-tag.png)
+
 *The warning I got with the `latest` tag (seen during a first test run on a Windows PC with Docker Desktop). It says the tag still points to v1.*
 
 ![hostname without a dash](images/issue-2-hostname.png)
+
 *`hostname I` fails with "you must be root to change the host name". The correct command is `hostname -I`.*
 
 ![curl 404 error](images/issue-3-curl-404.png)
+
 *The first `curl` command returned 404 because the URL read `ubuntugpg`; the second, with `ubuntu/gpg`, succeeded.*
 
 ![Typos in the sources file](images/issue-4-sources-typos.png)
+
 *A hand-typed sources file with a stray `deb` line and `Suits:` instead of `Suites:`. I found these by printing the file with `cat`.*
 
 ## 10. Security notes
@@ -343,7 +359,7 @@ docker compose down -v
 | File | Description |
 |---|---|
 | [`docker-compose.yml`](docker-compose.yml) | Defines the Uptime Kuma service, port mapping and persistent volume. |
-| [`.env`](.env) | Holds `KUMA_PORT=3002`. |
+| `.env` | Holds `KUMA_PORT=3002` (shown in section 5.2; it is in the repository's file list but is not served as a web page). |
 
 ## 13. References
 
